@@ -1,0 +1,66 @@
+import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+});
+
+// Attach the auth token to every request automatically.
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// If a token expires or is invalid, clear it and send the user back to login.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("token");
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;
+
+// --- Auth ---
+export const signup = (data) => api.post("/auth/signup", data);
+export const login = (data) => api.post("/auth/login", data);
+
+// --- User ---
+export const getProfile = () => api.get("/user/profile");
+export const setExamDate = (examDate) => api.put("/user/exam-date", { examDate });
+
+// --- Sessions ---
+export const addSession = (data) => api.post("/sessions/add", data);
+export const getSessionStats = () => api.get("/sessions/stats");
+export const getTimeBySubject = () => api.get("/sessions/by-subject");
+
+// --- Mock Tests ---
+export const listMockTests = () => api.get("/mocktests");
+export const createMockTest = (data) => api.post("/mocktests", data);
+export const updateMockTest = (id, data) => api.put(`/mocktests/${id}`, data);
+export const deleteMockTest = (id) => api.delete(`/mocktests/${id}`);
+export const getMockTestAnalysis = () => api.get("/mocktests/analysis");
+
+// --- Goals ---
+export const listGoalProgress = () => api.get("/goals");
+export const setGoal = (period, targetMinutes) => api.post("/goals", { period, targetMinutes });
+
+// --- Topics (planner / topic tracker) ---
+export const seedTopics = () => api.post("/topics/seed");
+export const listTopics = () => api.get("/topics");
+export const addTopic = (section, name) => api.post("/topics", { section, name });
+export const updateTopicMastery = (id, mastery) => api.put(`/topics/${id}`, { mastery });
+export const deleteTopic = (id) => api.delete(`/topics/${id}`);
+
+// --- Badges ---
+export const listBadges = () => api.get("/badges");
