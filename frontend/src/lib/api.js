@@ -69,3 +69,6 @@ export const markTopicRevised = (id) => api.put(`/topics/${id}/revise`);
 
 // --- Badges ---
 export const listBadges = () => api.get("/badges");
+
+// --- AI Coach ---
+export const getInsights = () => api.get("/insights");

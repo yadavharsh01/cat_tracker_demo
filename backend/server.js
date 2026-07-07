@@ -31,6 +31,7 @@ app.use("/api/mocktests", require("./routes/mockTests"));
 app.use("/api/goals", require("./routes/goals"));
 app.use("/api/topics", require("./routes/topics"));
 app.use("/api/badges", require("./routes/badges"));
+app.use("/api/insights", require("./routes/insights"));
 
 // 404 HANDLER (must come after all routes)
 app.use((req, res) => {
