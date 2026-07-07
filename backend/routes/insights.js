@@ -107,6 +107,16 @@ router.get("/", auth, async (req, res) => {
     if (!response.ok) {
       const errBody = await response.text();
       console.error("Gemini API error:", response.status, errBody);
+
+      if (response.status === 429) {
+        const isZeroQuota = errBody.includes('"limit": 0') || errBody.includes("limit: 0");
+        return res.status(503).json({
+          msg: isZeroQuota
+            ? "Your Gemini API key has no free-tier quota assigned yet. Check the Billing Tier at aistudio.google.com/apikey, and try linking a Cloud Billing account at console.cloud.google.com/billing — this is a Google-side setup step, not an app bug."
+            : "The AI coach hit Google's rate limit. Try again in a minute.",
+        });
+      }
+
       return res.status(502).json({ msg: "The AI coach didn't respond. Try again shortly." });
     }
 
