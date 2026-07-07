@@ -51,6 +51,33 @@ router.get("/", auth, async (req, res) => {
   }
 });
 
+// DUE FOR REVISION — topics you've started learning but haven't revisited in 14+ days
+// (or never revisited at all). Not started topics don't need "revision" yet.
+router.get("/due", auth, async (req, res) => {
+  try {
+    const topics = await Topic.find({
+      userId: req.user.id,
+      mastery: { $in: ["learning", "mastered"] },
+    });
+
+    const REVISION_INTERVAL_DAYS = 14;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - REVISION_INTERVAL_DAYS);
+
+    const due = topics
+      .filter((t) => !t.lastRevisedAt || new Date(t.lastRevisedAt) < cutoff)
+      .sort((a, b) => {
+        const aTime = a.lastRevisedAt ? new Date(a.lastRevisedAt).getTime() : 0;
+        const bTime = b.lastRevisedAt ? new Date(b.lastRevisedAt).getTime() : 0;
+        return aTime - bTime; // most overdue (or never revised) first
+      });
+
+    res.json(due);
+  } catch (err) {
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
 // ADD a custom topic
 router.post("/", auth, async (req, res) => {
   const { section, name } = req.body;
@@ -83,9 +110,32 @@ router.put("/:id", auth, async (req, res) => {
   }
 
   try {
+    // Moving into "learning" or "mastered" counts as touching the topic,
+    // so it resets the revision clock — no need to separately hit "revise"
+    // right after you've just studied it.
+    const update = { mastery };
+    if (mastery !== "not_started") {
+      update.lastRevisedAt = new Date();
+    }
+
     const topic = await Topic.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
-      { mastery },
+      update,
+      { new: true }
+    );
+    if (!topic) return res.status(404).json({ msg: "Topic not found" });
+    res.json(topic);
+  } catch (err) {
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
+// MARK AS REVISED — resets the revision clock without changing mastery
+router.put("/:id/revise", auth, async (req, res) => {
+  try {
+    const topic = await Topic.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      { lastRevisedAt: new Date() },
       { new: true }
     );
     if (!topic) return res.status(404).json({ msg: "Topic not found" });

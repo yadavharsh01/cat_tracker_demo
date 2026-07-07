@@ -12,9 +12,11 @@ router.get("/profile", auth, async (req, res) => {
       name: user.name,
       totalHours: user.totalHours,
       streak: user.streak,
+      lastActiveDate: user.lastActiveDate,
       xp: user.xp,
       level: user.level,
-      examDate: user.examDate
+      examDate: user.examDate,
+      targetPercentile: user.targetPercentile
     });
 
   } catch (err) {
@@ -37,6 +39,27 @@ router.put("/exam-date", auth, async (req, res) => {
       { new: true }
     );
     res.json({ examDate: user.examDate });
+  } catch (err) {
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
+// SET TARGET PERCENTILE (for the percentile target tracker)
+router.put("/target-percentile", auth, async (req, res) => {
+  const { targetPercentile } = req.body;
+  const value = Number(targetPercentile);
+
+  if (Number.isNaN(value) || value < 0 || value > 100) {
+    return res.status(400).json({ msg: "Target percentile must be between 0 and 100" });
+  }
+
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { targetPercentile: value },
+      { new: true }
+    );
+    res.json({ targetPercentile: user.targetPercentile });
   } catch (err) {
     res.status(500).json({ msg: "Server error" });
   }

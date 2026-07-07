@@ -102,9 +102,14 @@ cat_track/
 | Dark/light mode | ✅ |
 | Mobile/tablet/desktop responsive | ✅ (incl. dedicated mobile nav) |
 | Toasts, loading skeletons, empty states, form validation | ✅ |
-| Daily/weekly/monthly *planner calendar views* | Not built — topic tracker + goals cover the "plan and track" need; a calendar view is a reasonable future addition |
+| Daily/weekly/monthly *planner calendar views* | Partial — session history gives a week/month log; a true calendar grid view is a reasonable future addition |
 | Achievement badges / milestones | ✅ 10 badges, computed live from existing data (streak, hours, mocks, mastered topics, level) |
-| Revision planner | Not built |
+| Streak-risk reminder | ✅ Dashboard banner when today's session isn't logged yet |
+| Shareable progress card | ✅ Canvas-rendered downloadable PNG, no external dependency |
+| Percentile target tracker | ✅ Set a target, see live gap vs. latest mock percentile |
+| Session history / planner view | ✅ Week/month/all-time session log on the dashboard |
+| Revision planner | ✅ Topics flagged "due" after 14 days unrevised, one-tap "mark revised" |
+| AI weak-area coach | Not built — needs your own LLM API key, skipped by choice; can be added anytime |
 
 ## Known limitations / honest notes
 

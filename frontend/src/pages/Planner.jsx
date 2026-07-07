@@ -6,17 +6,40 @@ import Skeleton from "../components/ui/Skeleton";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import TopicSection from "../components/planner/TopicSection";
 import AddTopicForm from "../components/planner/AddTopicForm";
-import { listTopics, seedTopics, addTopic, updateTopicMastery, deleteTopic } from "../lib/api";
+import RevisionDue from "../components/planner/RevisionDue";
+import {
+  listTopics,
+  seedTopics,
+  addTopic,
+  updateTopicMastery,
+  deleteTopic,
+  getTopicsDue,
+  markTopicRevised,
+} from "../lib/api";
 import { useToast } from "../context/ToastContext";
 
 const SECTION_ORDER = ["QA", "VARC", "DILR"];
 
 export default function Planner() {
   const [topics, setTopics] = useState([]);
+  const [dueTopics, setDueTopics] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingDue, setLoadingDue] = useState(true);
   const [adding, setAdding] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const { notify } = useToast();
+
+  const loadDue = useCallback(async () => {
+    setLoadingDue(true);
+    try {
+      const res = await getTopicsDue();
+      setDueTopics(res.data);
+    } catch {
+      notify("Couldn't load revision reminders.", "error");
+    } finally {
+      setLoadingDue(false);
+    }
+  }, [notify]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,7 +62,8 @@ export default function Planner() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    loadDue();
+  }, [load, loadDue]);
 
   const handleAdd = async (section, name) => {
     setAdding(true);
@@ -59,9 +83,20 @@ export default function Planner() {
     setTopics((prev) => prev.map((t) => (t._id === id ? { ...t, mastery } : t)));
     try {
       await updateTopicMastery(id, mastery);
+      loadDue();
     } catch {
       notify("Couldn't save that change. Reloading.", "error");
       load();
+    }
+  };
+
+  const handleRevise = async (id) => {
+    try {
+      await markTopicRevised(id);
+      setDueTopics((prev) => prev.filter((t) => t._id !== id));
+      notify("Marked as revised.");
+    } catch {
+      notify("Couldn't mark that as revised.", "error");
     }
   };
 
@@ -96,6 +131,10 @@ export default function Planner() {
         <Card className="mb-6">
           <AddTopicForm onAdd={handleAdd} submitting={adding} />
         </Card>
+
+        <div className="mb-6">
+          <RevisionDue topics={dueTopics} loading={loadingDue} onRevise={handleRevise} />
+        </div>
 
         {loading ? (
           <div className="flex flex-col gap-4">

@@ -13,7 +13,10 @@ import ExamCountdown from "../components/dashboard/ExamCountdown";
 import GoalsWidget from "../components/dashboard/GoalsWidget";
 import TimeUtilizationChart from "../components/dashboard/TimeUtilizationChart";
 import BadgesWidget from "../components/badges/BadgesWidget";
-import { getProfile, getSessionStats, getTimeBySubject, listBadges } from "../lib/api";
+import StreakRiskBanner from "../components/dashboard/StreakRiskBanner";
+import SessionHistory from "../components/dashboard/SessionHistory";
+import ShareCard from "../components/dashboard/ShareCard";
+import { getProfile, getSessionStats, getTimeBySubject, listBadges, listSessions } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 
 export default function Dashboard() {
@@ -22,10 +25,13 @@ export default function Dashboard() {
   const [activeDates, setActiveDates] = useState(new Set());
   const [subjectData, setSubjectData] = useState([]);
   const [badges, setBadges] = useState([]);
+  const [historySessions, setHistorySessions] = useState([]);
+  const [historyRange, setHistoryRange] = useState("week");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingSubjects, setLoadingSubjects] = useState(true);
   const [loadingBadges, setLoadingBadges] = useState(true);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const { notify } = useToast();
 
   const loadProfile = useCallback(async () => {
@@ -82,11 +88,33 @@ export default function Dashboard() {
     }
   }, [notify]);
 
+  const loadHistory = useCallback(
+    async (range = historyRange) => {
+      setLoadingHistory(true);
+      try {
+        const res = await listSessions(range === "all" ? undefined : range);
+        setHistorySessions(res.data);
+      } catch {
+        notify("Couldn't load session history.", "error");
+      } finally {
+        setLoadingHistory(false);
+      }
+    },
+    [notify, historyRange]
+  );
+
+  const handleRangeChange = (range) => {
+    setHistoryRange(range);
+    loadHistory(range);
+  };
+
   useEffect(() => {
     loadProfile();
     loadStats();
     loadSubjects();
     loadBadges();
+    loadHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadProfile, loadStats, loadSubjects, loadBadges]);
 
   const handleSessionAdded = () => {
@@ -94,6 +122,7 @@ export default function Dashboard() {
     loadStats();
     loadSubjects();
     loadBadges();
+    loadHistory();
   };
 
   return (
@@ -102,6 +131,8 @@ export default function Dashboard() {
 
       <main className="flex-1 px-5 md:px-10 py-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full">
         <h1 className="font-display text-2xl font-semibold mb-6">Dashboard</h1>
+
+        <StreakRiskBanner streak={profile?.streak} lastActiveDate={profile?.lastActiveDate} />
 
         {/* HERO STATS — the signature admit-card element, used once per view */}
         <div className="flex flex-wrap gap-4 mb-8 animate-fade-up">
@@ -164,10 +195,26 @@ export default function Dashboard() {
           <BadgesWidget badges={badges} loading={loadingBadges} />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           <SessionForm onSessionAdded={handleSessionAdded} />
           <PomodoroTimer />
           <GoalsWidget />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <SessionHistory
+              sessions={historySessions}
+              loading={loadingHistory}
+              range={historyRange}
+              onRangeChange={handleRangeChange}
+            />
+          </div>
+          <ShareCard
+            streak={profile?.streak ?? 0}
+            level={profile?.level ?? 1}
+            totalHours={profile?.totalHours ?? 0}
+          />
         </div>
       </main>
 

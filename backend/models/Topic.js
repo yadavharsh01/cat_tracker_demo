@@ -14,6 +14,7 @@ const topicSchema = new mongoose.Schema(
       enum: ["not_started", "learning", "mastered"],
       default: "not_started",
     },
+    lastRevisedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

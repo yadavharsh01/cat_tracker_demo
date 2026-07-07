@@ -9,18 +9,21 @@ import ConfirmDialog from "../components/ui/ConfirmDialog";
 import MockTestForm from "../components/mocktests/MockTestForm";
 import MockTestList from "../components/mocktests/MockTestList";
 import ScoreTrendChart from "../components/mocktests/ScoreTrendChart";
+import PercentileTarget from "../components/mocktests/PercentileTarget";
 import {
   listMockTests,
   createMockTest,
   updateMockTest,
   deleteMockTest,
   getMockTestAnalysis,
+  getProfile,
 } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 
 export default function MockTests() {
   const [mockTests, setMockTests] = useState([]);
   const [analysis, setAnalysis] = useState(null);
+  const [targetPercentile, setTargetPercentile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editingTest, setEditingTest] = useState(null);
@@ -31,9 +34,14 @@ export default function MockTests() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [listRes, analysisRes] = await Promise.all([listMockTests(), getMockTestAnalysis()]);
+      const [listRes, analysisRes, profileRes] = await Promise.all([
+        listMockTests(),
+        getMockTestAnalysis(),
+        getProfile(),
+      ]);
       setMockTests(listRes.data);
       setAnalysis(analysisRes.data);
+      setTargetPercentile(profileRes.data.targetPercentile);
     } catch {
       notify("Couldn't load your mock tests.", "error");
     } finally {
@@ -134,8 +142,15 @@ export default function MockTests() {
           </div>
         )}
 
-        <div className="mb-6">
-          <ScoreTrendChart trend={analysis?.trend} loading={loading} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div className="lg:col-span-2">
+            <ScoreTrendChart trend={analysis?.trend} loading={loading} />
+          </div>
+          <PercentileTarget
+            targetPercentile={targetPercentile}
+            latestPercentile={analysis?.trend?.at(-1)?.percentile}
+            onSaved={setTargetPercentile}
+          />
         </div>
 
         {formOpen && (

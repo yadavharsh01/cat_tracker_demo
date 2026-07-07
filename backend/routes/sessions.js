@@ -113,4 +113,24 @@ router.get("/by-subject", auth, async (req, res) => {
   }
 });
 
+// 📋 SESSION HISTORY — raw list, optionally filtered by range (used by the planner view)
+router.get("/", auth, async (req, res) => {
+  try {
+    const { range } = req.query; // 'week' | 'month' | undefined (all time)
+    const filter = { userId: req.user.id };
+
+    if (range === "week" || range === "month") {
+      const since = new Date();
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - (range === "week" ? 6 : 29));
+      filter.date = { $gte: since };
+    }
+
+    const sessions = await Session.find(filter).sort({ date: -1 });
+    res.json(sessions);
+  } catch (err) {
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
 module.exports = router;

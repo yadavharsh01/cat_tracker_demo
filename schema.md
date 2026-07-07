@@ -83,3 +83,23 @@ backend/
 frontend/src/
 ├── components/planner/    MasteryChip, TopicSection, AddTopicForm
 └── pages/Planner.jsx      registered at /planner, in Sidebar + MobileNav
+
+## Round 3 additions — remaining engagement features
+
+backend/
+├── models/User.js          + targetPercentile
+├── models/Topic.js         + lastRevisedAt
+├── routes/user.js          + PUT /target-percentile
+├── routes/sessions.js      + GET / (raw session list, ?range=week|month)
+└── routes/topics.js        + GET /due, PUT /:id/revise; mastery update also stamps lastRevisedAt
+
+frontend/src/
+├── components/dashboard/
+│   ├── StreakRiskBanner.jsx     shows when today's session hasn't been logged
+│   ├── SessionHistory.jsx       week/month/all-time session list
+│   └── ShareCard.jsx            Canvas-rendered downloadable PNG (no new deps)
+├── components/mocktests/PercentileTarget.jsx   target vs latest mock percentile
+└── components/planner/RevisionDue.jsx           topics overdue for revision (14-day interval)
+
+Skipped this round (by user's choice): AI weak-area coach — needs an LLM API key,
+can be added later.

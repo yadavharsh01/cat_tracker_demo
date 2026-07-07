@@ -38,11 +38,14 @@ export const login = (data) => api.post("/auth/login", data);
 // --- User ---
 export const getProfile = () => api.get("/user/profile");
 export const setExamDate = (examDate) => api.put("/user/exam-date", { examDate });
+export const setTargetPercentile = (targetPercentile) =>
+  api.put("/user/target-percentile", { targetPercentile });
 
 // --- Sessions ---
 export const addSession = (data) => api.post("/sessions/add", data);
 export const getSessionStats = () => api.get("/sessions/stats");
 export const getTimeBySubject = () => api.get("/sessions/by-subject");
+export const listSessions = (range) => api.get("/sessions", { params: range ? { range } : {} });
 
 // --- Mock Tests ---
 export const listMockTests = () => api.get("/mocktests");
@@ -61,6 +64,8 @@ export const listTopics = () => api.get("/topics");
 export const addTopic = (section, name) => api.post("/topics", { section, name });
 export const updateTopicMastery = (id, mastery) => api.put(`/topics/${id}`, { mastery });
 export const deleteTopic = (id) => api.delete(`/topics/${id}`);
+export const getTopicsDue = () => api.get("/topics/due");
+export const markTopicRevised = (id) => api.put(`/topics/${id}/revise`);
 
 // --- Badges ---
 export const listBadges = () => api.get("/badges");

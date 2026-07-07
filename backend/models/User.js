@@ -12,7 +12,8 @@ const userSchema = new mongoose.Schema({
   xp: { type: Number, default: 0 },
   level: { type: Number, default: 1 },
 
-  examDate: { type: Date, default: null }
+  examDate: { type: Date, default: null },
+  targetPercentile: { type: Number, default: null }
 });
 
 module.exports = mongoose.model("User", userSchema);
