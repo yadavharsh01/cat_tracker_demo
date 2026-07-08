@@ -99,6 +99,7 @@ cat_track/
 |---|---|
 | Dashboard (streak, days left, XP/level) | ✅ |
 | Mock tests: add/edit/delete, sectional accuracy | ✅ |
+| Sectional scores (single-section practice tests) | ✅ Separate tab, VARC/DILR/QA tracked independently with their own trend charts and best-score/accuracy summaries |
 | Section tracking (QA/VARC/DILR) | ✅ |
 | Topic tracker with mastery levels | ✅ |
 | Daily/weekly/monthly study goals | ✅ |

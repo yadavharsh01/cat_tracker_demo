@@ -128,3 +128,21 @@ backend/routes/insights.js
 frontend/src/components/dashboard/AICoach.jsx
   On-demand "Get advice" button on the dashboard. No auto-fetch on page load —
   this one costs money per call, so it only runs when the user explicitly asks.
+
+## Round 6 — sectional scores (separate from full mock tests)
+
+backend/
+├── models/SectionalTest.js   userId, section (VARC/DILR/QA), testName, date,
+│                              questionsAttempted, correct, timeTaken, score
+└── routes/sectionalTests.js  CRUD (?section= filter on list) + /analysis
+                               (per-section trend, best score, overall accuracy)
+
+frontend/src/
+├── components/sectionaltests/
+│   ├── SectionalTestForm.jsx   single-section entry (not 3 sections like mock tests)
+│   ├── SectionalTestList.jsx
+│   └── SectionTrendChart.jsx   score + accuracy trend for the active section tab
+└── pages/SectionalTests.jsx    registered at /sectional-tests, tabbed by section
+
+Nav updated in Sidebar + MobileNav (mobile bar now holds 6 items — labels shortened
+to fit: "Home" instead of "Dashboard", "Sections" instead of "Sectional scores").
