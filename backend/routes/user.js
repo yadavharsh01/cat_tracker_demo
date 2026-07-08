@@ -17,6 +17,7 @@ router.get("/profile", auth, async (req, res) => {
     res.json({
       name: user.name,
       email: user.email,
+      isAdmin: user.isAdmin,
       totalHours: user.totalHours,
       streak: user.streak,
       lastActiveDate: user.lastActiveDate,

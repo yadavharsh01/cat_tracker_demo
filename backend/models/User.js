@@ -16,7 +16,9 @@ const userSchema = new mongoose.Schema({
   targetPercentile: { type: Number, default: null },
 
   resetPasswordTokenHash: { type: String, default: null },
-  resetPasswordExpires: { type: Date, default: null }
+  resetPasswordExpires: { type: Date, default: null },
+
+  isAdmin: { type: Boolean, default: false }
 });
 
 module.exports = mongoose.model("User", userSchema);

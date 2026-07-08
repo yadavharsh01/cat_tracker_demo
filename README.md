@@ -26,11 +26,17 @@ Runs on `http://localhost:5000` by default (override with `PORT` in `.env`).
 `backend/.env` as `GEMINI_API_KEY=...`. Without it, the app works normally — the
 coach card just returns a friendly "not configured" message instead of advice.
 
-**To enable password reset emails:** add SMTP credentials to `backend/.env`
-(`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`). Without them,
-forgot-password still works in development — the reset link is logged to the
-server console and shown directly in the UI — but real emails won't send in
-production without SMTP configured.
+**Password reset now requires SMTP** — forgot-password returns a clear error until
+`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` are set in `backend/.env` (see the comments
+there for a step-by-step Gmail App Password setup, the easiest free option). The
+reset link is only ever emailed — it's never shown in the UI or API response.
+
+**To make yourself an admin:** add your email to `ADMIN_EMAILS` in `backend/.env`
+(comma-separated for multiple admins), then log out and back in — admin access is
+granted automatically on your next login. Admins get an "Admin" link in the nav
+showing every user's summary stats, a read-only view of any individual user's
+dashboard (streak, level, charts, mock/sectional test counts), and login history
+per-user or as a global feed.
 
 > Getting `EADDRINUSE: address already in use :::5000`? Something (usually a previous
 > run of this same server) is already holding the port.
@@ -107,7 +113,9 @@ cat_track/
 | Mock tests: add/edit/delete, sectional accuracy | ✅ |
 | Sectional scores (single-section practice tests) | ✅ Separate tab, VARC/DILR/QA tracked independently with their own trend charts and best-score/accuracy summaries |
 | Account settings (change password, update profile) | ✅ |
-| Forgot/reset password | ✅ Works without email configured (dev mode shows the link directly); production needs SMTP env vars |
+| Forgot/reset password | ✅ Email-only — SMTP is required (returns a clear error if unconfigured, never shows the link in-app) |
+| Admin panel | ✅ User list, per-user dashboard view (streak/level/charts/mock&sectional counts), login history — auto-granted via `ADMIN_EMAILS` env var |
+| Login history tracking | ✅ Every login recorded (timestamp, IP, user agent), visible per-user and as a global feed to admins |
 | Delete account | ✅ Password-confirmed, cascades to all owned data (sessions, mocks, sectionals, topics, goals, colleges) |
 | Export your data | ✅ One-click JSON download of everything you've logged |
 | WAT-PI tracker / college shortlist | ✅ Track target B-schools, status (targeting/shortlisted/WAT-PI scheduled/selected/etc.), WAT-PI countdown, notes |

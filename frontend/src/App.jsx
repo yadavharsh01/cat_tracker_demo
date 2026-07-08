@@ -3,6 +3,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
+import AdminRoute from "./components/layout/AdminRoute";
 import PageTransition from "./components/layout/PageTransition";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -15,6 +16,8 @@ import SectionalTests from "./pages/SectionalTests";
 import Planner from "./pages/Planner";
 import Colleges from "./pages/Colleges";
 import Settings from "./pages/Settings";
+import AdminUsers from "./pages/AdminUsers";
+import AdminUserDetail from "./pages/AdminUserDetail";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -76,6 +79,22 @@ export default function App() {
                     <ProtectedRoute>
                       <Settings />
                     </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users"
+                  element={
+                    <AdminRoute>
+                      <AdminUsers />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users/:id"
+                  element={
+                    <AdminRoute>
+                      <AdminUserDetail />
+                    </AdminRoute>
                   }
                 />
                 <Route path="*" element={<NotFound />} />

@@ -94,3 +94,9 @@ export const listColleges = () => api.get("/colleges");
 export const addCollege = (data) => api.post("/colleges", data);
 export const updateCollege = (id, data) => api.put(`/colleges/${id}`, data);
 export const deleteCollege = (id) => api.delete(`/colleges/${id}`);
+
+// --- Admin ---
+export const adminListUsers = () => api.get("/admin/users");
+export const adminGetUser = (id) => api.get(`/admin/users/${id}`);
+export const adminGetUserLogins = (id) => api.get(`/admin/users/${id}/logins`);
+export const adminGetAllLogins = () => api.get("/admin/logins");

@@ -188,3 +188,50 @@ Audited every route file — 34 catch blocks across 8 files (`user.js`, `badges.
 `topics.js`) caught errors but never logged them, meaning production failures would
 be completely silent server-side. Fixed with a scripted pass adding console.error(err)
 to every catch block missing it.
+
+## Round 8 — SMTP hardening + admin system
+
+### SMTP (breaking change from Round 7)
+backend/routes/auth.js
+  - Removed devResetUrl from response entirely — reset link is emailed only,
+    never returned to the client or shown in the UI.
+  - SMTP config is checked BEFORE any DB lookup, so the response is identical
+    (503) regardless of whether the requested email exists — the earlier
+    dev-mode version would have leaked registration status once devResetUrl
+    was removed naively (existing emails → different code path than
+    nonexistent ones). Fixed by gating on SMTP config upfront.
+frontend/src/pages/ForgotPassword.jsx — removed dev-link display UI entirely.
+
+### Admin system
+backend/models/User.js         + isAdmin (bool, default false)
+backend/models/LoginEvent.js   userId, timestamp, ipAddress, userAgent
+backend/middleware/adminMiddleware.js
+  Chains after auth; re-checks isAdmin from DB on every request (not from JWT)
+  so revoking access takes effect immediately, not after token expiry.
+backend/routes/admin.js
+  GET /users            — summary list (stats + last login per user, no N+1:
+                           login lookup done via one aggregation)
+  GET /users/:id        — full per-user detail: profile + session/mock/
+                           sectional/topic/goal counts + dailyMinutes (same
+                           shape as /sessions/stats, for charting) + last 20 logins
+  GET /users/:id/logins — that user's login history (last 100)
+  GET /logins           — global login feed across all users (last 200)
+
+Bootstrap mechanism: ADMIN_EMAILS env var (comma-separated). On login, if the
+user's email matches, isAdmin is set true automatically — no admin UI needed
+to create the first admin account. Login route also now records every
+successful login to LoginEvent (fire-and-forget, never blocks the login itself
+if the write fails).
+
+frontend/src/
+  components/layout/AdminRoute.jsx   like ProtectedRoute, but also fetches
+                                       profile and checks isAdmin, redirecting
+                                       non-admins to /dashboard
+  pages/AdminUsers.jsx                user list, click through to detail
+  pages/AdminUserDetail.jsx           reuses AdmitCardStat + StudyChart (same
+                                       components the user's own dashboard
+                                       uses) for a genuinely "dashboard-style"
+                                       read-only view, not a bare data table
+Sidebar + MobileNav: both fetch isAdmin via getProfile() on mount and
+conditionally show an "Admin" link (desktop: above Settings; mobile: inside
+the "More" sheet, not the primary tab bar).

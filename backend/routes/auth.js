@@ -3,20 +3,21 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const User = require("../models/User");
+const LoginEvent = require("../models/LoginEvent");
 const auth = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Sends the password reset email if SMTP is configured; otherwise logs the
-// reset link to the server console so local/dev use still works without
-// setting up an email provider. Mirrors the Gemini API's "optional, degrades
-// gracefully" pattern elsewhere in this app.
+// Sends the password reset email via SMTP. Throws if SMTP isn't configured —
+// callers must handle that explicitly rather than silently succeeding without
+// actually sending anything.
 async function sendResetEmail(email, resetUrl) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
 
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.log(`[password reset] SMTP not configured. Reset link for ${email}:\n${resetUrl}`);
-    return;
+    const err = new Error("SMTP not configured");
+    err.code = "SMTP_NOT_CONFIGURED";
+    throw err;
   }
 
   const nodemailer = require("nodemailer");
@@ -86,11 +87,31 @@ router.post("/login", async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ msg: "Invalid credentials" });
 
+    // Auto-grant admin access to emails listed in ADMIN_EMAILS (comma-separated).
+    // Lightweight bootstrap mechanism — no admin UI needed to create the first
+    // admin account.
+    const adminEmails = (process.env.ADMIN_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (adminEmails.includes(user.email.toLowerCase()) && !user.isAdmin) {
+      user.isAdmin = true;
+      await user.save();
+    }
+
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
-    res.json({ token, user: { name: user.name, email: user.email } });
+    // Record the login for admin visibility. Failure here should never block
+    // the actual login, so it's fire-and-forget with its own error handling.
+    LoginEvent.create({
+      userId: user._id,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"] || null,
+    }).catch((e) => console.error("Failed to record login event:", e));
+
+    res.json({ token, user: { name: user.name, email: user.email, isAdmin: user.isAdmin } });
 
   } catch (err) {
     console.error(err);
@@ -98,10 +119,24 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// FORGOT PASSWORD — request a reset link
+// FORGOT PASSWORD — request a reset link (emailed only, never returned in the response)
 router.post("/forgot-password", async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ msg: "Email is required" });
+
+  // Check SMTP config before touching the DB at all — this way the response
+  // is identical (503) regardless of whether the email is registered, instead
+  // of leaking that distinction through which error path gets hit.
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    console.error(
+      "[password reset] SMTP is not configured — cannot send reset emails. " +
+        "Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env. See DEPLOYMENT.md."
+    );
+    return res.status(503).json({
+      msg: "Email delivery isn't configured on this server yet. Contact the site admin.",
+    });
+  }
 
   // Always return the same generic message whether or not the email exists —
   // prevents leaking which emails are registered.
@@ -123,12 +158,12 @@ router.post("/forgot-password", async (req, res) => {
     const frontendUrl = process.env.FRONTEND_URL?.split(",")[0] || "http://localhost:5173";
     const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
 
-    await sendResetEmail(email, resetUrl);
-
-    // In non-production, include the URL directly in the response so this
-    // is testable without setting up SMTP.
-    if (process.env.NODE_ENV !== "production") {
-      return res.json({ ...genericResponse, devResetUrl: resetUrl });
+    try {
+      await sendResetEmail(email, resetUrl);
+    } catch (mailErr) {
+      console.error("[password reset] Failed to send email:", mailErr);
+      // Still return the generic success message — the token was saved, and
+      // revealing send failures per-email would leak registration status.
     }
 
     res.json(genericResponse);
