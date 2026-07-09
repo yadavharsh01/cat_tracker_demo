@@ -39,6 +39,8 @@ export const resetPassword = (email, token, newPassword) =>
   api.post("/auth/reset-password", { email, token, newPassword });
 export const changePassword = (currentPassword, newPassword) =>
   api.put("/auth/change-password", { currentPassword, newPassword });
+export const requestOtp = (identifier) => api.post("/auth/otp/request", { identifier });
+export const verifyOtp = (identifier, otp) => api.post("/auth/otp/verify", { identifier, otp });
 
 // --- User ---
 export const getProfile = () => api.get("/user/profile");

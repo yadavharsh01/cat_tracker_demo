@@ -31,6 +31,13 @@ coach card just returns a friendly "not configured" message instead of advice.
 there for a step-by-step Gmail App Password setup, the easiest free option). The
 reset link is only ever emailed — it's never shown in the UI or API response.
 
+**OTP login** ("log in with a code" on the login page) works the same way — the
+code is only ever sent to the email/phone, never shown in the app. Email codes
+reuse the SMTP config above. Phone codes need Twilio: set `TWILIO_ACCOUNT_SID`,
+`TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` in `backend/.env` (free trial credits
+at twilio.com/try-twilio). Users add their phone number from Settings before
+phone-based OTP login will work for their account.
+
 **To make yourself an admin:** add your email to `ADMIN_EMAILS` in `backend/.env`
 (comma-separated for multiple admins), then log out and back in — admin access is
 granted automatically on your next login. Admins get an "Admin" link in the nav
@@ -114,6 +121,7 @@ cat_track/
 | Sectional scores (single-section practice tests) | ✅ Separate tab, VARC/DILR/QA tracked independently with their own trend charts and best-score/accuracy summaries |
 | Account settings (change password, update profile) | ✅ |
 | Forgot/reset password | ✅ Email-only — SMTP is required (returns a clear error if unconfigured, never shows the link in-app) |
+| OTP login (email or phone) | ✅ 6-digit code, 10-min expiry, 60s resend cooldown. Email reuses SMTP config; phone needs Twilio |
 | Admin panel | ✅ User list, per-user dashboard view (streak/level/charts/mock&sectional counts), login history — auto-granted via `ADMIN_EMAILS` env var |
 | Login history tracking | ✅ Every login recorded (timestamp, IP, user agent), visible per-user and as a global feed to admins |
 | Delete account | ✅ Password-confirmed, cascades to all owned data (sessions, mocks, sectionals, topics, goals, colleges) |

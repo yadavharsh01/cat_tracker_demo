@@ -7,6 +7,7 @@ import AdminRoute from "./components/layout/AdminRoute";
 import PageTransition from "./components/layout/PageTransition";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
+import OtpLogin from "./pages/OtpLogin";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
@@ -30,6 +31,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/otp-login" element={<OtpLogin />} />
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />

@@ -18,7 +18,13 @@ const userSchema = new mongoose.Schema({
   resetPasswordTokenHash: { type: String, default: null },
   resetPasswordExpires: { type: Date, default: null },
 
-  isAdmin: { type: Boolean, default: false }
+  isAdmin: { type: Boolean, default: false },
+
+  phone: { type: String, default: null, unique: true, sparse: true },
+
+  otpHash: { type: String, default: null },
+  otpExpires: { type: Date, default: null },
+  otpRequestedAt: { type: Date, default: null }
 });
 
 module.exports = mongoose.model("User", userSchema);

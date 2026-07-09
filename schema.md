@@ -235,3 +235,33 @@ frontend/src/
 Sidebar + MobileNav: both fetch isAdmin via getProfile() on mount and
 conditionally show an "Admin" link (desktop: above Settings; mobile: inside
 the "More" sheet, not the primary tab bar).
+
+## Round 9 — OTP login (email or phone)
+
+backend/models/User.js   + phone (unique, sparse), otpHash, otpExpires, otpRequestedAt
+backend/routes/auth.js
+  POST /otp/request  — accepts an email OR phone, auto-detects which (regex),
+                        checks the relevant channel is configured BEFORE any DB
+                        lookup (same leak-prevention pattern as forgot-password),
+                        60s cooldown per user, 6-digit code hashed (sha256) before
+                        storage, 10-min expiry. Code is only ever sent via the
+                        channel — never returned in the response.
+  POST /otp/verify   — consumes the code, issues the same JWT + records the same
+                        LoginEvent as password login, including the ADMIN_EMAILS
+                        auto-grant check.
+  sendOtpEmail()     — via existing SMTP config (nodemailer)
+  sendOtpSms()       — via Twilio's REST API using raw fetch (no SDK dependency,
+                        consistent with how the Gemini integration was built)
+backend/routes/user.js   PUT /profile now also accepts phone (validated,
+                          uniqueness-checked, same pattern as email)
+
+frontend/src/
+  pages/OtpLogin.jsx   two-step form: identifier -> 6-digit code -> logged in
+  context/AuthContext.jsx  + loginWithOtp()
+  pages/Login.jsx      + "Log in with a code instead" button
+  pages/Settings.jsx   ProfileSection now includes an optional phone field
+
+Live-tested: both otp/request paths (email unconfigured, phone unconfigured)
+correctly 503 before touching the DB; invalid/missing identifier correctly 400;
+otp/verify correctly reaches the DB layer (confirmed via the same Mongo-buffering-
+timeout signature seen throughout — sandbox has no Mongo connection, not a bug).
