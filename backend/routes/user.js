@@ -25,7 +25,8 @@ router.get("/profile", auth, async (req, res) => {
       xp: user.xp,
       level: user.level,
       examDate: user.examDate,
-      targetPercentile: user.targetPercentile
+      targetPercentile: user.targetPercentile,
+      leaderboardOptIn: user.leaderboardOptIn
     });
 
   } catch (err) {
@@ -172,6 +173,26 @@ router.get("/export", auth, async (req, res) => {
       goals,
       collegeTargets: colleges,
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ msg: "Server error" });
+  }
+});
+
+// LEADERBOARD OPT-IN TOGGLE
+router.put("/leaderboard-opt-in", auth, async (req, res) => {
+  const { optIn } = req.body;
+  if (typeof optIn !== "boolean") {
+    return res.status(400).json({ msg: "optIn must be true or false" });
+  }
+
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { leaderboardOptIn: optIn },
+      { new: true }
+    );
+    res.json({ leaderboardOptIn: user.leaderboardOptIn });
   } catch (err) {
     console.error(err);
     res.status(500).json({ msg: "Server error" });

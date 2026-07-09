@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LayoutDashboard, LogOut, Moon, Sun, GraduationCap, ClipboardList, ListChecks, BookOpen, Settings as SettingsIcon, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, LogOut, Moon, Sun, GraduationCap, ClipboardList, ListChecks, BookOpen, Settings as SettingsIcon, ShieldCheck, Trophy } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { useNavigate, useLocation, Link } from "react-router-dom";
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/sectional-tests", label: "Sectional scores", icon: ListChecks },
   { to: "/planner", label: "Planner", icon: BookOpen },
   { to: "/colleges", label: "Colleges", icon: GraduationCap },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ];
 
 export default function Sidebar() {

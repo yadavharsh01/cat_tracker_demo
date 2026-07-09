@@ -6,6 +6,7 @@ import {
   BookOpen,
   MoreHorizontal,
   GraduationCap,
+  Trophy,
   Settings as SettingsIcon,
   ShieldCheck,
   Moon,
@@ -27,6 +28,7 @@ const PRIMARY_ITEMS = [
 
 const MORE_LINKS = [
   { to: "/colleges", label: "Colleges", icon: GraduationCap },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

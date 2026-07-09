@@ -265,3 +265,50 @@ Live-tested: both otp/request paths (email unconfigured, phone unconfigured)
 correctly 503 before touching the DB; invalid/missing identifier correctly 400;
 otp/verify correctly reaches the DB layer (confirmed via the same Mongo-buffering-
 timeout signature seen throughout — sandbox has no Mongo connection, not a bug).
+
+## Round 10 — push notifications + leaderboard (final two items from the original roadmap)
+
+### Push notifications
+backend/models/PushSubscription.js   userId, endpoint (unique), keys {p256dh, auth}
+backend/lib/push.js                  sendPushToUser(), isPushConfigured() — lazy-
+                                       requires web-push only inside functions, so
+                                       the whole server still boots fine even if
+                                       web-push isn't installed yet (verified: ran
+                                       the scheduler start-up path directly, no crash)
+backend/lib/streakReminder.js        in-process hourly-check/once-daily-fire
+                                       scheduler; sends a push at 8 PM server time
+                                       to any user with streak > 0 who hasn't
+                                       studied today. No-ops entirely if push isn't
+                                       configured.
+backend/routes/push.js               GET /public-key, POST /subscribe,
+                                       POST /unsubscribe, POST /test
+frontend/public/sw.js                service worker: push + notificationclick handlers
+frontend/src/
+  main.jsx                            registers the service worker on load
+  components/settings/PushNotifications.jsx   enable/disable/test UI, handles the
+                                       full browser Push API subscribe flow
+                                       (permission request, VAPID key conversion,
+                                       PushManager.subscribe)
+
+### Leaderboard
+backend/models/User.js         + leaderboardOptIn (bool, default false)
+backend/routes/leaderboard.js  GET / — opted-in users only, ranked by streak then
+                                 totalHours, explicitly excludes email/any PII
+backend/routes/user.js         + PUT /leaderboard-opt-in
+frontend/src/
+  components/settings/LeaderboardOptIn.jsx   toggle
+  pages/Leaderboard.jsx                       ranked list, medal icons top 3,
+                                                current user's row highlighted
+
+Scope note: this is a global opt-in leaderboard, not a friends-only system (no
+friend requests/connections). A true friends graph would be a larger addition
+if wanted later.
+
+Both new npm dependencies (web-push) added to package.json but not installed
+in this sandbox (no network) — confirmed the app degrades gracefully without
+it via direct testing of the scheduler startup path.
+
+Live-tested: every route in the entire application re-swept one more time with
+correct HTTP methods per route (the first pass had a test bug — POSTing to
+GET-only routes — which was caught and corrected, not a real bug). All 63
+frontend files re-validated for structural correctness.

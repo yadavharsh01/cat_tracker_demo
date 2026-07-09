@@ -24,7 +24,9 @@ const userSchema = new mongoose.Schema({
 
   otpHash: { type: String, default: null },
   otpExpires: { type: Date, default: null },
-  otpRequestedAt: { type: Date, default: null }
+  otpRequestedAt: { type: Date, default: null },
+
+  leaderboardOptIn: { type: Boolean, default: false }
 });
 
 module.exports = mongoose.model("User", userSchema);

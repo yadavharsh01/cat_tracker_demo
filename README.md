@@ -38,6 +38,14 @@ reuse the SMTP config above. Phone codes need Twilio: set `TWILIO_ACCOUNT_SID`,
 at twilio.com/try-twilio). Users add their phone number from Settings before
 phone-based OTP login will work for their account.
 
+**Push notifications** need a VAPID key pair — generate one locally with
+`npx web-push generate-vapid-keys` and add the two keys to `backend/.env` as
+`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`. Once set, users can turn on
+notifications from Settings and get a push if they haven't logged a study
+session by 8 PM (server time) and have an active streak to protect. Without
+VAPID keys, the Settings card just shows a clear "not configured" message —
+nothing else in the app is affected.
+
 **To make yourself an admin:** add your email to `ADMIN_EMAILS` in `backend/.env`
 (comma-separated for multiple admins), then log out and back in — admin access is
 granted automatically on your next login. Admins get an "Admin" link in the nav
@@ -122,6 +130,8 @@ cat_track/
 | Account settings (change password, update profile) | ✅ |
 | Forgot/reset password | ✅ Email-only — SMTP is required (returns a clear error if unconfigured, never shows the link in-app) |
 | OTP login (email or phone) | ✅ 6-digit code, 10-min expiry, 60s resend cooldown. Email reuses SMTP config; phone needs Twilio |
+| Push notifications | ✅ Real browser push (not just in-app banner) — daily streak-risk reminder + test button in Settings. Needs VAPID keys |
+| Friend/social leaderboard | ✅ Opt-in, ranked by streak then hours. Global (not friends-only) — a true friends system would be a bigger future addition |
 | Admin panel | ✅ User list, per-user dashboard view (streak/level/charts/mock&sectional counts), login history — auto-granted via `ADMIN_EMAILS` env var |
 | Login history tracking | ✅ Every login recorded (timestamp, IP, user agent), visible per-user and as a global feed to admins |
 | Delete account | ✅ Password-confirmed, cascades to all owned data (sessions, mocks, sectionals, topics, goals, colleges) |

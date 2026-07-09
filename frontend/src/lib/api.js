@@ -102,3 +102,13 @@ export const adminListUsers = () => api.get("/admin/users");
 export const adminGetUser = (id) => api.get(`/admin/users/${id}`);
 export const adminGetUserLogins = (id) => api.get(`/admin/users/${id}/logins`);
 export const adminGetAllLogins = () => api.get("/admin/logins");
+
+// --- Push notifications ---
+export const getPushPublicKey = () => api.get("/push/public-key");
+export const subscribePush = (subscription) => api.post("/push/subscribe", subscription);
+export const unsubscribePush = (endpoint) => api.post("/push/unsubscribe", { endpoint });
+export const testPush = () => api.post("/push/test");
+
+// --- Leaderboard ---
+export const getLeaderboard = () => api.get("/leaderboard");
+export const setLeaderboardOptIn = (optIn) => api.put("/user/leaderboard-opt-in", { optIn });

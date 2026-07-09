@@ -16,6 +16,7 @@ import MockTests from "./pages/MockTests";
 import SectionalTests from "./pages/SectionalTests";
 import Planner from "./pages/Planner";
 import Colleges from "./pages/Colleges";
+import Leaderboard from "./pages/Leaderboard";
 import Settings from "./pages/Settings";
 import AdminUsers from "./pages/AdminUsers";
 import AdminUserDetail from "./pages/AdminUserDetail";
@@ -72,6 +73,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <Colleges />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/leaderboard"
+                  element={
+                    <ProtectedRoute>
+                      <Leaderboard />
                     </ProtectedRoute>
                   }
                 />

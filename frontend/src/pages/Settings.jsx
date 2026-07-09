@@ -7,6 +7,8 @@ import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import PushNotifications from "../components/settings/PushNotifications";
+import LeaderboardOptIn from "../components/settings/LeaderboardOptIn";
 import {
   getProfile,
   updateProfile,
@@ -276,6 +278,8 @@ export default function Settings() {
         <div className="flex flex-col gap-6">
           <ProfileSection />
           <PasswordSection />
+          <PushNotifications />
+          <LeaderboardOptIn />
           <ExportSection />
           <DangerZone />
         </div>
