@@ -5,57 +5,20 @@ const crypto = require("crypto");
 const User = require("../models/User");
 const LoginEvent = require("../models/LoginEvent");
 const auth = require("../middleware/authMiddleware");
+const { sendEmail, isEmailConfigured } = require("../lib/email");
 
 const router = express.Router();
 
-// Sends the password reset email via SMTP. Throws if SMTP isn't configured —
-// callers must handle that explicitly rather than silently succeeding without
-// actually sending anything.
 async function sendResetEmail(email, resetUrl) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
-
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    const err = new Error("SMTP not configured");
-    err.code = "SMTP_NOT_CONFIGURED";
-    throw err;
-  }
-
-  const nodemailer = require("nodemailer");
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT) || 587,
-    secure: Number(SMTP_PORT) === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-
-  await transporter.sendMail({
-    from: EMAIL_FROM || SMTP_USER,
+  await sendEmail({
     to: email,
     subject: "Reset your CAT Prep Tracker password",
     text: `Reset your password here: ${resetUrl}\n\nThis link expires in 1 hour. If you didn't request this, ignore this email.`,
   });
 }
 
-// Sends a login OTP by email via SMTP. Same throw-if-unconfigured contract
-// as sendResetEmail.
 async function sendOtpEmail(email, otp) {
-  const { SMTP_HOST, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    const err = new Error("SMTP not configured");
-    err.code = "CHANNEL_NOT_CONFIGURED";
-    throw err;
-  }
-
-  const nodemailer = require("nodemailer");
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-
-  await transporter.sendMail({
-    from: EMAIL_FROM || SMTP_USER,
+  await sendEmail({
     to: email,
     subject: "Your CAT Prep Tracker login code",
     text: `Your login code is ${otp}. It expires in 10 minutes. If you didn't request this, ignore this message.`,
@@ -193,14 +156,13 @@ router.post("/forgot-password", async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ msg: "Email is required" });
 
-  // Check SMTP config before touching the DB at all — this way the response
+  // Check email config before touching the DB at all — this way the response
   // is identical (503) regardless of whether the email is registered, instead
   // of leaking that distinction through which error path gets hit.
-  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+  if (!isEmailConfigured()) {
     console.error(
-      "[password reset] SMTP is not configured — cannot send reset emails. " +
-        "Set SMTP_HOST, SMTP_USER, SMTP_PASS in .env. See DEPLOYMENT.md."
+      "[password reset] No email channel configured — cannot send reset emails. " +
+        "Set RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS, in .env. See DEPLOYMENT.md."
     );
     return res.status(503).json({
       msg: "Email delivery isn't configured on this server yet. Contact the site admin.",
@@ -306,8 +268,8 @@ router.put("/change-password", auth, async (req, res) => {
 });
 
 // REQUEST LOGIN OTP — accepts an email or phone number, sends a 6-digit code.
-// Channel-agnostic: email uses SMTP (same config as password reset), phone
-// uses Twilio. Whichever channel isn't configured returns a clear error
+// Channel-agnostic: email uses Resend or SMTP (same config as password reset),
+// phone uses Twilio. Whichever channel isn't configured returns a clear error
 // checked BEFORE any DB lookup, so the response never differs based on
 // whether the identifier is actually registered.
 router.post("/otp/request", async (req, res) => {
@@ -320,9 +282,8 @@ router.post("/otp/request", async (req, res) => {
   }
 
   if (type === "email") {
-    const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
-    if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-      console.error("[otp] SMTP not configured — cannot send email OTPs. See DEPLOYMENT.md.");
+    if (!isEmailConfigured()) {
+      console.error("[otp] No email channel configured — cannot send email OTPs. See DEPLOYMENT.md.");
       return res.status(503).json({ msg: "Email login isn't configured on this server yet." });
     }
   } else {

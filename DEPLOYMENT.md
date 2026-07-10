@@ -59,6 +59,13 @@ If you don't already have a cluster:
    - `GEMINI_API_KEY` — optional, only if you want the AI coach live. Get one free at
      [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Skip it and the
      app works fine without that one feature.
+   - `RESEND_API_KEY` — optional, only if you want password reset / email OTP login
+     live. Get one free at [resend.com](https://resend.com) (3,000/month, no card).
+     **Use this, not `SMTP_HOST`** — Render's free tier blocks outbound SMTP ports
+     (25/465/587), so SMTP-based email sending will silently fail there. Resend
+     sends over regular HTTPS, so it isn't affected.
+   - `ADMIN_EMAILS`, `TWILIO_*`, `VAPID_*` — optional, same pattern as local dev,
+     see `.env.example` for what each unlocks
 6. Deploy. Note the URL Render gives you, e.g. `https://cat-tracker-api.onrender.com`
 
 > Free tier spins down after ~15 minutes of inactivity — the first request after that

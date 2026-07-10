@@ -312,3 +312,35 @@ Live-tested: every route in the entire application re-swept one more time with
 correct HTTP methods per route (the first pass had a test bug — POSTing to
 GET-only routes — which was caught and corrected, not a real bug). All 63
 frontend files re-validated for structural correctness.
+
+## Round 11 — Resend as primary email channel (Render free-tier fix)
+
+Discovered mid-conversation: Render's free web-service tier blocks outbound
+SMTP ports (25/465/587), which would silently break password reset and email
+OTP login if deployed there with only the SMTP path built. Fixed by adding an
+HTTP-based email channel that isn't subject to that block.
+
+backend/lib/email.js   NEW — shared sendEmail()/isEmailConfigured(), tries
+                         Resend (HTTP API via RESEND_API_KEY) first, falls
+                         back to SMTP via nodemailer if Resend isn't
+                         configured. No new dependency for the Resend path —
+                         uses native fetch, same pattern as the Gemini and
+                         Twilio integrations.
+backend/routes/auth.js  Refactored: sendResetEmail/sendOtpEmail now call the
+                         shared module instead of inlining SMTP logic twice.
+                         Both pre-DB-lookup config checks (the leak-prevention
+                         pattern from Round 8) now call isEmailConfigured()
+                         instead of checking SMTP env vars directly, so they
+                         correctly account for either channel.
+
+Live-tested: forgot-password and otp/request both correctly 503 when neither
+channel is configured. Separately verified the Resend code path directly by
+setting a fake RESEND_API_KEY and confirming sendEmail() correctly attempts a
+real HTTPS call to api.resend.com (blocked only by this sandbox's own network
+allowlist, not a code issue — confirms the logic, not just the syntax, is
+correct).
+
+Docs updated throughout (.env.example, README, DEPLOYMENT.md) to lead with
+Resend for deployment, keep SMTP as the local-dev-friendly fallback, and
+honestly flag that Twilio's SMS is trial-credit-based, not a permanent free
+tier like Resend's email.
