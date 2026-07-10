@@ -12,12 +12,25 @@ streak, run a focus timer, track mock tests and topic mastery, and see it all ch
 
 ### 1. Backend
 
+**Database — pick one:**
+- **Local MongoDB** (simplest for development): install
+  [MongoDB Community Server](https://www.mongodb.com/try/download/community),
+  check "Install as a Service" during setup so it runs automatically, then use
+  `MONGO_URI=mongodb://127.0.0.1:27017/cat_track` in `.env`.
+- **MongoDB Atlas** (cloud, needed for deployment): free M0 cluster at
+  [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas), see
+  `DEPLOYMENT.md` for the full setup.
+
 ```bash
 cd backend
 npm install
 # .env needs MONGO_URI and JWT_SECRET (yours already exists locally)
 npm run dev
 ```
+
+> Local MongoDB is only reachable from your own machine — when you deploy (see
+> `DEPLOYMENT.md`), the hosted backend needs Atlas instead, since Render can't
+> connect to a database running on your laptop.
 
 Runs on `http://localhost:5000` by default (override with `PORT` in `.env`).
 
